@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------
+   Design system: "clinical instrument"
+   The app is calm, papery and measured — until the Drawdown Room,
+   where the ground drains to ink. That contrast is the signature.
+   Two data colours carry meaning, not decoration:
+     stated   = what you claim
+     revealed = what you did
+   --------------------------------------------------------------- */
+
+@theme {
+  --color-paper:    #E9EBE6;
+  --color-paper-2:  #DEE1DA;
+  --color-paper-3:  #CFD4CB;
+  --color-ink:      #12161A;
+  --color-ink-2:    #0B0E10;
+  --color-mute:     #6E7773;
+
+  --color-stated:   #2B44E0;
+  --color-revealed: #D6336C;
+  --color-loss:     #FF4D4D;
+  --color-gain:     #2FA84F;
+
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:    "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, monospace;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Every number in this app is monospaced. It reads as instrumentation. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Small caps label used above every section. Encodes the stage, not decoration. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  font-stretch: 112%;
+}
+
+/* Hairline measurement rule — the recurring structural device. */
+.rule { height: 1px; background: var(--color-paper-3); }
+
+:focus-visible {
+  outline: 2px solid var(--color-stated);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
