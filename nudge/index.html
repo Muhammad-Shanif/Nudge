@@ -299,12 +299,6 @@
       }
 
 
-        if (error) {
-          console.error("Facebook login error:", error.message);
-        }
-      }
-
-
       async function signInWithGitHub() {
         const { data, error } = await supabaseClient.auth.signInWithOAuth({
           provider: "github",
