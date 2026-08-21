@@ -207,11 +207,6 @@
             <i class="fab fa-google"></i>
           </button>
 
-          <button type="button" class="social-btn" title="Facebook"
-                  onclick="signInWithFacebook()">
-            <i class="fab fa-facebook-f"></i>
-          </button>
-
           <button type="button" class="social-btn" title="GitHub"
                   onclick="signInWithGitHub()">
             <i class="fab fa-github"></i>
@@ -303,14 +298,6 @@
         }
       }
 
-
-      async function signInWithFacebook() {
-        const { data, error } = await supabaseClient.auth.signInWithOAuth({
-          provider: "facebook",
-          options: {
-            redirectTo: window.location.origin
-          }
-        });
 
         if (error) {
           console.error("Facebook login error:", error.message);
