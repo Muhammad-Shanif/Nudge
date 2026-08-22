@@ -10,7 +10,7 @@ import { scoreStated, scoreRevealed, computeGap } from "./lib/scoring";
 
 /* landing and login sit outside the numbered acts (00–03) but inside
    the step sequence, so next()/back()/reset() all still work. */
-export const STEPS = ["landing", "login", "persona", "quiz", "room", "reveal"];
+export const STEPS = ["landing","login","dashboard","persona","quiz","room","reveal","coach","spend"];
 
 const blank = {
   step: 0,
@@ -27,6 +27,8 @@ const blank = {
     survivedToEnd: false,
   },
   gap: null,             // { delta, direction, archetype, headline, detail }
+  rule: "",
+  spend: null,
 };
 
 export const useSession = create(
@@ -43,6 +45,17 @@ export const useSession = create(
 
       setPersona: (patch) =>
         set((s) => ({ persona: { ...s.persona, ...patch } })),
+
+            setPersona: (patch) =>
+        set((s) => ({ persona: { ...s.persona, ...patch } })),
+
+      /* Reveal writes the user's rule here instead of holding it in
+         local state, because Coach reads it back after navigation. */
+      setRule: (rule) => set({ rule }),
+
+      /* Spend result from the statement upload. Persisted so the
+         dashboard stays filled if you refresh mid-pitch. */
+      setSpend: (spend) => set({ spend }),
 
       /* --- Act 01: stated ------------------------------------- */
       answer: (qid, optionIndex) =>
@@ -78,6 +91,6 @@ export const useSession = create(
     /* Key renamed: old sessions stored step as an index into the
        four-item STEPS array. Reusing the key would reopen saved
        sessions two screens off. A new key retires them cleanly. */
-    { name: "nudge-session-v2" }
+    { name: "nudge-session-v3" }
   )
 );

@@ -15,8 +15,12 @@ import { submitRun } from "../lib/api";
    Everything below the axis answers one judge question each:
      so what?          -> the rupee cost
      is this just me?  -> the cohort line
-     what do I do?     -> allocation from the LOWER of the two scores
+     what do I do?     -> allocation from the REVEALED score
      isn't this advice? -> the user writes their own rule, not us
+
+   The rule lives in the store, not in local state. Coach reads it
+   back after navigation, and a rule that evaporated on the way to
+   the next screen would make that screen generic.
    --------------------------------------------------------------- */
 
 /* Must stay in sync with BANDS in lib/scoring.js. Ticks are the band
@@ -38,10 +42,9 @@ const inr = (n) =>
 
 export default function Reveal() {
   const session = useSession();
-  const { persona, stated, revealed, gap, goto, reset } = session;
+  const { stated, revealed, gap, rule, setRule, goto, reset } = session;
 
   const [cohort, setCohort] = useState(null);
-  const [rule, setRule] = useState("");
   const sentRef = useRef(false);
 
   const usable = stated.score !== null && revealed.score !== null && gap;
@@ -54,6 +57,9 @@ export default function Reveal() {
     submitRun(useSession.getState()).then((r) => setCohort(r.cohort));
   }, [usable]);
 
+  /* Seeds a first draft only. `rule` is persisted now, so coming back
+     from Coach finds the user's own edit already there and this is a
+     no-op — which is the point. reset() clears it to "" and re-seeds. */
   useEffect(() => {
     if (!usable || rule) return;
     const d = revealed.firstActionAtDrawdown;
@@ -250,13 +256,28 @@ export default function Reveal() {
 
       <div className="flex flex-wrap items-center gap-6">
         <button
+          onClick={() => goto("coach")}
+          className="group inline-flex items-center gap-3 bg-ink px-7 py-3.5 text-paper"
+        >
+          <span className="text-[15px]">Talk it through</span>
+          <span className="num text-xs opacity-60 transition group-hover:translate-x-1">
+            04 →
+          </span>
+        </button>
+        <button
           onClick={() => {
             reset();
             goto("persona");
           }}
-          className="bg-ink px-6 py-3 text-paper"
+          className="text-sm text-mute underline-offset-4 hover:underline"
         >
           Run it again
+        </button>
+        <button
+          onClick={() => goto("dashboard")}
+          className="text-sm text-mute underline-offset-4 hover:underline"
+        >
+          Your dashboard
         </button>
         <p className="max-w-sm text-xs text-mute">
           An educational measurement of your own behaviour. Not investment

@@ -11,6 +11,7 @@ Run:  uvicorn main:app --reload --port 8000
 import os
 import statistics
 from typing import Optional
+import time
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -175,8 +176,8 @@ has your key.
 import requests
 from typing import List, Literal
 
-LLM_URL = "https://api.anthropic.com/v1/messages"
-LLM_MODEL = "claude-sonnet-4-6"
+LLM_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
+LLM_MODEL = "gemini-3.6-flash"
 LLM_TIMEOUT = 30          # NOT the 2500ms the frontend uses for /runs
 MAX_TURNS = 10            # trim history; a hackathon demo never needs more
 
@@ -276,7 +277,7 @@ def _ctx_block(c: ChatCtx) -> str:
 
 @app.post("/chat")
 def chat(body: ChatIn):
-    key = os.environ.get("ANTHROPIC_API_KEY")
+    key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise HTTPException(503, "chat unavailable")
 
@@ -285,32 +286,51 @@ def chat(body: ChatIn):
         raise HTTPException(400, "conversation must start with a user turn")
 
     try:
-        res = requests.post(
-            LLM_URL,
-            headers={
-                "x-api-key": key,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
+        payload = {
+            "system_instruction": {
+                "parts": [
+                    {"text": SYSTEM + "\n\nTHIS PERSON'S RUN:\n" + _ctx_block(body.context)}
+                ]
             },
-            json={
-                "model": LLM_MODEL,
-                "max_tokens": 400,
-                "system": SYSTEM + "\n\nTHIS PERSON'S RUN:\n" + _ctx_block(body.context),
-                "messages": msgs,
-            },
-            timeout=LLM_TIMEOUT,
-        )
+            # Gemini calls the assistant "model". Same turns, different label.
+            "contents": [
+                {
+                    "role": "user" if m["role"] == "user" else "model",
+                    "parts": [{"text": m["content"]}],
+                }
+                for m in msgs
+            ],
+            "generationConfig": {"maxOutputTokens": 3000},
+        }
+
+        # Google 503s under load on the free tier — one request succeeds and
+        # the next fails with nothing changed. Two retries with a short
+        # backoff turn "the coach is offline" into a one-second pause.
+        for attempt in range(3):
+            res = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:generateContent",
+                headers={"x-goog-api-key": key, "content-type": "application/json"},
+                json=payload,
+                timeout=LLM_TIMEOUT,
+            )
+            if res.status_code != 503:
+                break
+            time.sleep(0.8 * (attempt + 1))
+
         res.raise_for_status()
-        blocks = res.json().get("content", [])
-        text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+        cand = res.json()["candidates"][0]
+        # Gemini 3.x spends thinking tokens against maxOutputTokens, so a
+        # budget sized for a non-reasoning model gets cut off mid-clause.
+        # Better to fall through to the offline line than ship half a sentence.
+        if cand.get("finishReason") == "MAX_TOKENS":
+            raise ValueError("truncated — raise maxOutputTokens")
+        text = "".join(p.get("text", "") for p in cand["content"]["parts"])
         if not text.strip():
             raise ValueError("empty completion")
         return {"reply": text.strip(), "degraded": False}
     except Exception as exc:
         print("[chat] failed:", exc)
         raise HTTPException(503, "chat unavailable")
-
-
 # ---------------------------------------------------------------------------
 # SWAPPING PROVIDER (if your key situation changes)
 #

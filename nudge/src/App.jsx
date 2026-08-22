@@ -3,10 +3,13 @@ import { useSession, STEPS } from "./store";
 import { supabase } from "./lib/supabase";
 import Landing from "./screens/Landing";
 import Login from "./screens/Login";
+import Dashboard from "./screens/Dashboard";
 import Persona from "./screens/Persona";
 import DrawdownRoom from "./screens/DrawdownRoom";
 import Quiz from "./screens/Quiz";
 import Reveal from "./screens/Reveal";
+import Coach from "./screens/Coach";
+import Spend from "./screens/Spend";
 
 const Placeholder = ({ name }) => (
   <div className="mx-auto max-w-2xl px-6 py-32 text-center">
@@ -22,23 +25,42 @@ const Placeholder = ({ name }) => (
 );
 
 const SCREENS = {
+  dashboard: Dashboard,
   persona: Persona,
   quiz: Quiz,
   room: DrawdownRoom,
   reveal: Reveal,
+  coach: Coach,
+  spend: Spend,
 };
 
+/* The numbered rail is the drawdown sequence only. Dashboard is the
+   hub above it and Spend is a parallel track — putting either in the
+   rail would imply the risk flow runs through them. */
 const ACTS = [
   { at: "persona", n: "00", label: "Setup" },
   { at: "quiz", n: "01", label: "Stated" },
   { at: "room", n: "02", label: "Revealed" },
   { at: "reveal", n: "03", label: "Gap" },
+  { at: "coach", n: "04", label: "Rule" },
 ];
 
 const DEMO_PERSONA = { name: "Guest", age: 28, portfolioValue: 500000 };
 
 function seedPersona() {
   useSession.getState().setPersona(DEMO_PERSONA);
+}
+
+/* Where a signed-in user belongs. The dashboard only makes sense once
+   there's something behind it — before that it's two empty prompts and
+   a headline, which is a worse first screen than the setup form.
+   Read fresh from getState() on every call: a user who signs in, runs
+   the flow, and comes back through the wordmark should land somewhere
+   different the second time. */
+function entryPoint() {
+  const { stated, revealed, gap, spend } = useSession.getState();
+  const hasRun = stated.score !== null && revealed.score !== null && gap;
+  return hasRun || spend ? "dashboard" : "persona";
 }
 
 export default function App() {
@@ -67,7 +89,9 @@ export default function App() {
       setUser(session.user);
       // Only advance if the user is actually waiting on the login
       // screen. Never yank someone out of the quiz or the room.
-      if (STEPS[useSession.getState().step] === "login") goto("persona");
+      // entryPoint(), not a literal: an OAuth return must land in the
+      // same place a password sign-in does.
+      if (STEPS[useSession.getState().step] === "login") goto(entryPoint());
     };
 
     supabase.auth.getSession().then(({ data }) => arrive(data.session));
@@ -93,9 +117,10 @@ export default function App() {
   }, [goto, setUser]);
 
   /* Stage safety valves.
-     ?fresh=1  wipes the session and signs out
-     ?demo=1   seeds a persona and jumps to the quiz (judge mode)
-     ?at=room  jumps straight to a screen if you fumble mid-pitch */
+     ?fresh=1     wipes the session and signs out — use this, not a hard
+                  reload, which restores the persisted step every time
+     ?demo=1      seeds a persona and starts the run (judge mode)
+     ?at=spend    jumps straight to a screen if you fumble mid-pitch */
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get("fresh")) {
@@ -111,8 +136,11 @@ export default function App() {
 
   const toLogin = useCallback(() => goto("login"), [goto]);
   const toLanding = useCallback(() => goto("landing"), [goto]);
-  const toPersona = useCallback(() => goto("persona"), [goto]);
+  const toEntry = useCallback(() => goto(entryPoint()), [goto]);
   const toReveal = useCallback(() => goto("reveal"), [goto]);
+  const toSpend = useCallback(() => goto("spend"), [goto]);
+  /* "Skip sign-in" on the landing page: a guest has no run behind them,
+     so they go to setup, never to an empty dashboard. */
   const demo = useCallback(() => {
     seedPersona();
     goto("persona");
@@ -126,13 +154,12 @@ export default function App() {
         onSignIn={toLogin}
         onDemo={demo}
         onFeature={toReveal}
+        onSpend={toSpend}
       />
     );
 
   if (name === "login")
-    return (
-      <Login onAuthed={toPersona} onSkip={toPersona} onBack={toLanding} />
-    );
+    return <Login onAuthed={toEntry} onSkip={toEntry} onBack={toLanding} />;
 
   const dark = name === "room";
 
@@ -144,7 +171,7 @@ export default function App() {
     >
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 pt-6">
         <button
-          onClick={toLanding}
+          onClick={toEntry}
           className="eyebrow transition hover:opacity-100"
           style={{ opacity: 0.7 }}
         >
