@@ -21,8 +21,8 @@ from .schemas import UploadResponse
 
 app = FastAPI(title="Statement -> Surplus -> Goal")
 
-# Comma-separated list in .env, e.g. FRONTEND_ORIGINS=http://localhost:3000,https://your-demo.vercel.app
-_origins = os.getenv("FRONTEND_ORIGINS", "http://localhost:3000").split(",")
+# Comma-separated list in .env, e.g. FRONTEND_ORIGINS=http://localhost:3000,http://localhost:5173,https://your-demo.vercel.app
+_origins = os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,

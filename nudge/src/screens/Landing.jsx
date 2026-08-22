@@ -33,6 +33,7 @@ export default function Landing({
   onSignIn = () => {},
   onDemo = () => {},
   onFeature = () => {},
+  onSpend = () => {},
 }) {
   return (
     <div className="min-h-full bg-paper text-ink">
@@ -184,6 +185,36 @@ export default function Landing({
           on day nineteen, four weeks before the bottom. The allocation you get
           at the end is built from the second number, not the first.
         </p>
+      </section>
+              {/* ── the second measurement ─────────────────────────── */}
+      <section className="mx-auto mt-24 max-w-5xl px-6">
+        <div className="rule" />
+        <div className="mt-8 grid gap-10 sm:grid-cols-[1fr_1fr]">
+          <div>
+            <p className="eyebrow">The other half</p>
+            <h2 className="display mt-4 text-[clamp(1.6rem,3.5vw,2.4rem)]">
+              How much you can invest
+              <br />
+              is a different question.
+            </h2>
+          </div>
+          <div>
+            <p className="text-[15px] leading-relaxed text-mute">
+              Upload a bank or UPI statement and we separate recurring
+              commitments from discretionary spend to find the surplus you
+              could actually commit each month. Capacity from the statement,
+              tolerance from the replay — a platform holding only the first
+              number puts you in a portfolio you'll abandon in the first
+              drawdown.
+            </p>
+            <button
+              onClick={onSpend}
+              className="mt-6 border border-paper-3 px-6 py-3 text-[15px] text-mute transition hover:border-ink hover:text-ink"
+            >
+              See the spend analysis →
+            </button>
+          </div>
+        </div>
       </section>
 
       {/* ── the four acts ──────────────────────────────────── */}

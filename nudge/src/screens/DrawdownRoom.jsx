@@ -118,7 +118,7 @@ export default function DrawdownRoom() {
     (action) => {
       const latencyMs = promptStartRef.current
         ? Math.round(performance.now() - promptStartRef.current)
-        : 0;
+        : null;
 
       if (action === "trim") {
         setCash((c) => c + units * 0.5 * day.c);
@@ -219,6 +219,11 @@ export default function DrawdownRoom() {
             {pnl >= 0 ? "+" : ""}
             {inr(pnl)}
           </p>
+          {cash > 0 && (
+            <p className="num mt-2 text-xs text-white/50">
+              {inr(units * day.c)} invested · {inr(cash)} in cash
+            </p>
+          )}
         </div>
         <div className="text-right">
           <p className="eyebrow">Nifty 50 · {day.d}</p>

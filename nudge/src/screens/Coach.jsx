@@ -200,6 +200,12 @@ export default function Coach() {
         >
           Run it again
         </button>
+        <button
+          onClick={() => goto("dashboard")}
+          className="text-sm text-mute underline-offset-4 hover:underline"
+        >
+          Your dashboard
+        </button>
         <p className="max-w-sm text-xs text-mute">
           This does not evaluate securities and gives no investment advice. It
           compares what you're saying now against what you did in the replay.

@@ -70,9 +70,9 @@ export function scoreRevealed(r) {
   }
 
   // Snap decisions read as emotional rather than considered.
-  const snap = events.filter(
-    (e) => e.latencyMs < FAST_DECISION_MS && e.action !== "hold"
-  ).length;
+    const snap = events.filter(
+    (e) => e.latencyMs != null && e.latencyMs < FAST_DECISION_MS && e.action !== "hold"
+     ).length;
   score -= snap * FAST_PENALTY;
 
   if (r.reentered) score += 8;        // bought back in — recovered nerve
