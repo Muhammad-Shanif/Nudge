@@ -52,11 +52,15 @@ export default function GrowthChart({
       </div>
 
       <ResponsiveContainer width="100%" height={300}>
-        <ComposedChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: 28, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="var(--color-paper-3)" vertical={false} />
           <XAxis
             dataKey="month"
             tickFormatter={yearTick}
+            /* Without an explicit interval recharts thins the axis and
+               drops most of the year marks, leaving one lonely label
+               clipped at the right edge. 11 = every 12th month. */
+            interval={11}
             tick={tick}
             axisLine={{ stroke: "var(--color-paper-4)" }}
             tickLine={false}

@@ -21,26 +21,52 @@ const inr = (n) =>
     maximumFractionDigits: 0,
   }).format(n || 0);
 
+/* If the user signed in with Google we already know their name — there
+   is no reason to show a blank dashboard because they skipped the
+   persona form. Falls back through the two shapes Supabase uses for
+   OAuth metadata, then to the local part of the email. */
+function nameFromAuth(user) {
+  if (!user) return "";
+  const m = user.user_metadata ?? {};
+  return (
+    m.full_name ||
+    m.name ||
+    (user.email ? user.email.split("@")[0] : "")
+  );
+}
+
 export default function Dashboard() {
-  const { persona, stated, revealed, gap, spend, goto } = useSession();
+  const { persona, user, stated, revealed, gap, spend, history, goto, setPersona } =
+    useSession();
 
   const hasRun = stated.score !== null && revealed.score !== null && gap;
   const hasSpend = Boolean(spend);
+  const runs = history ?? [];
+  const authName = nameFromAuth(user);
 
   return (
     <div className="mx-auto max-w-4xl px-6 pb-24 pt-12">
-      <p className="eyebrow">
-        {persona.name ? `${persona.name}'s dashboard` : "Dashboard"}
-      </p>
-      <h1 className="display mt-3 text-[clamp(2rem,5vw,3.4rem)]">
-        Two measurements
-        <br />
-        of the same person.
-      </h1>
+      <p className="eyebrow">Dashboard</p>
+
+      {/* The name is an input rather than text. It was previously
+          buried in the eyebrow at 11px, and it disappeared entirely
+          for anyone who reached this screen without going through the
+          persona form. Editable here means it can be fixed where it's
+          wrong instead of only at setup. */}
+      <input
+        value={persona.name}
+        onChange={(e) => setPersona({ name: e.target.value })}
+        placeholder={authName || "Your name"}
+        aria-label="Your name"
+        spellCheck={false}
+        className="display mt-3 w-full border-b border-transparent bg-transparent pb-1 text-[clamp(2rem,5vw,3.4rem)] outline-none transition placeholder:text-paper-4 hover:border-paper-4 focus:border-ink"
+      />
+
       <p className="mt-5 max-w-xl leading-relaxed text-mute">
-        One reads your statement and tells you how much you can invest. The
-        other replays a real crash and tells you how much volatility you'll
-        actually hold. Most apps only ask you the second question on a form.
+        Two measurements of the same person. One reads your statement and tells
+        you how much you can invest. The other replays a real crash and tells
+        you how much volatility you'll actually hold. The third prices what
+        walking away costs.
       </p>
 
       <div className="rule my-12" />
@@ -117,6 +143,55 @@ export default function Dashboard() {
           </p>
         </>
       )}
+
+      {/* ---------- previous runs ----------
+          Kept in the browser, not the database: schema.sql stores no
+          name and no identifier on purpose. The cost of that choice is
+          that this list is per-browser and starts empty in incognito. */}
+      {runs.length > 0 && (
+        <>
+          <div className="rule my-12" />
+          <div className="flex items-baseline justify-between">
+            <p className="eyebrow">Previous runs</p>
+            <p className="eyebrow">{runs.length} on this device</p>
+          </div>
+
+          <div className="mt-5 border-t border-paper-3">
+            {runs.map((r) => (
+              <div
+                key={r.id}
+                className="grid grid-cols-2 items-baseline gap-x-6 gap-y-2 border-b border-paper-3 py-4 sm:grid-cols-[10rem_1fr_1fr_1fr]"
+              >
+                <span className="num text-[13px] text-mute">
+                  {new Date(r.at).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                  })}
+                  {" · "}
+                  {new Date(r.at).toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+                <span className="num text-[15px]">
+                  <span style={{ color: "var(--color-stated)" }}>{r.stated}</span>
+                  <span className="text-mute"> → </span>
+                  <span style={{ color: "var(--color-revealed)" }}>{r.revealed}</span>
+                </span>
+                <span className="num text-[15px] text-mute">
+                  {Math.abs(r.delta)} pts {r.direction}
+                </span>
+                <span className="display text-[15px]">{r.archetype}</span>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs text-mute">
+            Stored in this browser only. Nothing identifying about a run is
+            ever written to the database.
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -124,8 +199,8 @@ export default function Dashboard() {
 function Card({ n, title, body, cta, onClick, primary, children }) {
   return (
     <section
-      className={`mt-8 border p-8 transition ${
-        primary ? "border-ink bg-paper-2" : "border-paper-3 hover:border-ink"
+      className={`mt-8 border bg-paper-2 p-8 transition ${
+        primary ? "border-ink" : "border-paper-3 hover:border-ink"
       }`}
     >
       <div className="flex items-baseline gap-4">

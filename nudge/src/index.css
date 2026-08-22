@@ -52,9 +52,6 @@
 
   --font-body: var(--font-sans);
 
-  /* Background ruling, deliberately softer than the border rule so
-     long screens don't turn into a zebra. */
-  --paper-ruleline: #DED7C6;
 }
 
 html, body, #root { height: 100%; }
@@ -67,18 +64,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Ruled ledger ground. Applied by App.jsx / Landing.jsx instead of
-   bg-paper, so the Drawdown Room can still drain to ink over it. */
-.paper-ruled {
-  background-color: var(--color-paper);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent,
-    transparent 35px,
-    var(--paper-ruleline) 35px,
-    var(--paper-ruleline) 36px
-  );
-}
+/* NOTE: the ledger ruling that used to live on the page background is
+   gone on purpose. It collided with .rule — both are horizontal
+   hairlines, and .rule is this app's core structural device, so the
+   two line systems read as one broken one. Worse, prose screens are
+   full-bleed rather than card-based, so body text never landed on the
+   ruled baseline, which reads as a rendering fault rather than a
+   texture. The palette and Fraunces carry the paper feel on their own.
+   Do not reintroduce this as a body background. */
 
 ::selection { background: var(--color-gold); color: var(--color-ink); }
 
@@ -111,6 +104,27 @@ body {
 
 /* Hairline measurement rule — the recurring structural device. */
 .rule { height: 1px; background: var(--color-paper-3); }
+
+/* Header type. The nav used to borrow .eyebrow at 11px, which is a
+   caption size — fine sitting above a section, too small to be the
+   only navigation on screen. Same mono voice, two steps up, and the
+   tracking eased off because letterspacing that wide stops helping
+   once the type is legible. */
+.navlink {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+}
+
+.navmark {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
 
 :focus-visible {
   outline: 2px solid var(--color-stated);

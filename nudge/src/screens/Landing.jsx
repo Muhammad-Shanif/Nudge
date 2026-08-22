@@ -37,7 +37,7 @@ export default function Landing({
   onSpend = () => {},
 }) {
   return (
-    <div className="min-h-full paper-ruled text-ink">
+    <div className="min-h-full bg-paper text-ink">
       {/* header mirrors the act rail's geometry so the jump into the
           app doesn't shift the wordmark */}
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 pt-6">

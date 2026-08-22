@@ -58,6 +58,17 @@ export default function Spend() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 pb-24 pt-12">
+      {/* Spend is a parallel track, so it isn't in the acts rail and
+          had no exit — you arrived from the dashboard and then had to
+          use the browser's back button to leave. */}
+      <button
+        onClick={() => goto("dashboard")}
+        className="group mb-7 inline-flex items-center gap-2 text-sm text-mute transition hover:text-ink"
+      >
+        <span className="num text-xs transition group-hover:-translate-x-1">←</span>
+        <span>Back to your dashboard</span>
+      </button>
+
       <p className="eyebrow">Statement → surplus → goal</p>
       <h1 className="display mt-3 text-[clamp(2rem,4.5vw,3rem)]">
         See what's actually
@@ -214,15 +225,23 @@ export default function Spend() {
             invest each month — not how much volatility you'll actually sit
             through. That's the other half.
           </p>
-          <button
-            onClick={() => goto("quiz")}
-            className="group mt-6 inline-flex items-center gap-3 bg-ink px-7 py-3.5 text-paper"
-          >
-            <span className="text-[15px]">Measure your risk gap</span>
-            <span className="num text-xs opacity-60 transition group-hover:translate-x-1">
-              01 →
-            </span>
-          </button>
+          <div className="mt-6 flex flex-wrap items-center gap-6">
+            <button
+              onClick={() => goto("quiz")}
+              className="group inline-flex items-center gap-3 bg-ink px-7 py-3.5 text-paper"
+            >
+              <span className="text-[15px]">Measure your risk gap</span>
+              <span className="num text-xs opacity-60 transition group-hover:translate-x-1">
+                01 →
+              </span>
+            </button>
+            <button
+              onClick={() => goto("dashboard")}
+              className="text-sm text-mute underline-offset-4 hover:underline"
+            >
+              Back to your dashboard
+            </button>
+          </div>
         </motion.section>
       )}
     </div>

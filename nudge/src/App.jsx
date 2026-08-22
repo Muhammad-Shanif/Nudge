@@ -10,6 +10,7 @@ import Quiz from "./screens/Quiz";
 import Reveal from "./screens/Reveal";
 import Coach from "./screens/Coach";
 import Spend from "./screens/Spend";
+import CoachDock from "./components/CoachDock";
 import { warmup } from "./lib/api";
 
 const Placeholder = ({ name }) => (
@@ -74,7 +75,7 @@ export default function App() {
      dependency array was tearing the auth listener down and back up on
      every render, which is what swallowed the OAuth return. */
   const goto = useSession((s) => s.goto);
-  const reset = useSession((s) => s.reset);
+  const hardReset = useSession((s) => s.hardReset);
   const setUser = useSession((s) => s.setUser);
 
   /* ---- AUTH LIVES HERE, NOT IN <Login> --------------------------
@@ -125,7 +126,7 @@ export default function App() {
     useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get("fresh")) {
-      supabase.auth.signOut().finally(() => reset());
+      supabase.auth.signOut().finally(() => hardReset());
       return;
     }
     if (p.get("demo")) {
@@ -133,7 +134,7 @@ export default function App() {
       goto("quiz");
     }
     if (p.get("at")) goto(p.get("at"));
-  }, [goto, reset]);
+  }, [goto, hardReset]);
 
   useEffect(() => {
     warmup();
@@ -171,36 +172,71 @@ export default function App() {
   return (
     <div
       className={`min-h-full transition-colors duration-700 ${
-        dark ? "bg-ink-2 text-paper" : "paper-ruled text-ink"
+        dark ? "bg-ink-2 text-paper" : "bg-paper text-ink"
       }`}
     >
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 pt-6">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-y-3 px-6 pt-6">
         <button
           onClick={toEntry}
-          className="eyebrow transition hover:opacity-100"
-          style={{ opacity: 0.7 }}
+          className="navmark transition hover:opacity-100"
+          style={{ opacity: 0.75 }}
         >
           Nudge
         </button>
-        <nav className="flex gap-5">
-          {ACTS.map((a) => {
-            const active = a.at === name;
-            return (
-              <span
-                key={a.n}
-                className={`eyebrow flex items-baseline gap-1.5 ${
-                  active ? (dark ? "text-paper" : "text-ink") : ""
-                }`}
-              >
-                <span>{a.n}</span>
-                <span>{a.label}</span>
-              </span>
-            );
-          })}
-        </nav>
+
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+          <nav className="flex gap-5">
+            {ACTS.map((a) => {
+              const active = a.at === name;
+              return (
+                <span
+                  key={a.n}
+                  className={`navlink flex items-baseline gap-1.5 ${
+                    active ? (dark ? "text-paper" : "text-ink") : ""
+                  }`}
+                >
+                  <span>{a.n}</span>
+                  <span>{a.label}</span>
+                </span>
+              );
+            })}
+          </nav>
+
+          {/* The acts rail is a progress indicator, not navigation —
+              nothing in it is clickable, which left no way back to the
+              dashboard or out to the landing page from inside a run. */}
+          <div
+            className={`flex items-center gap-5 border-l pl-6 ${
+              dark ? "border-paper/25" : "border-paper-4"
+            }`}
+          >
+            <button
+              onClick={toEntry}
+              className={`navlink transition ${
+                dark ? "hover:text-paper" : "hover:text-ink"
+              } ${name === "dashboard" ? (dark ? "text-paper" : "text-ink") : ""}`}
+            >
+              Dashboard
+            </button>
+            <button
+              onClick={toLanding}
+              className={`navlink transition ${
+                dark ? "hover:text-paper" : "hover:text-ink"
+              }`}
+            >
+              Home
+            </button>
+          </div>
+        </div>
       </header>
 
       <main>{Screen ? <Screen /> : <Placeholder name={name ?? "Unknown"} />}</main>
+
+      {/* Hidden in the Drawdown Room. That screen's whole design is
+          being alone with a falling number and a clock — an advice
+          button sitting in the corner undoes it. Hidden on Coach too,
+          where it would just be a smaller copy of the page. */}
+      <CoachDock hidden={dark || name === "coach"} />
     </div>
   );
 }
