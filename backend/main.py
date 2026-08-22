@@ -156,3 +156,182 @@ def get_run(run_id: str):
     except Exception:
         raise HTTPException(404, "No run with that id")
     return res.data
+
+"""
+APPEND THIS BLOCK TO backend/main.py (below the /runs routes).
+
+Uses `requests`, which is already in requirements.txt — no new SDK, no new
+install risk at hour 20.
+
+PowerShell setup, from backend/ with venv active:
+    $env:ANTHROPIC_API_KEY="sk-ant-..."
+Or put ANTHROPIC_API_KEY=... in backend/.env (load_dotenv already runs).
+
+The key NEVER goes in a VITE_ variable. Vite inlines those into the bundle
+and ships them to the browser. Anyone who opens devtools at the demo table
+has your key.
+"""
+
+import requests
+from typing import List, Literal
+
+LLM_URL = "https://api.anthropic.com/v1/messages"
+LLM_MODEL = "claude-sonnet-4-6"
+LLM_TIMEOUT = 30          # NOT the 2500ms the frontend uses for /runs
+MAX_TURNS = 10            # trim history; a hackathon demo never needs more
+
+
+class ChatCtx(BaseModel):
+    stated_score: Optional[int] = None
+    stated_band: Optional[str] = None
+    revealed_score: Optional[int] = None
+    revealed_band: Optional[str] = None
+    gap_delta: Optional[int] = None
+    direction: Optional[str] = None
+    archetype: Optional[str] = None
+    rule: Optional[str] = None
+    first_action_at_drawdown: Optional[float] = None
+    survived_to_end: bool = False
+    reentered: bool = False
+    final_value: Optional[int] = None
+    hold_value: Optional[int] = None
+    beats: List[str] = []          # human-readable event log, built client-side
+
+
+class ChatMsg(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatIn(BaseModel):
+    messages: List[ChatMsg]
+    context: ChatCtx
+
+
+SYSTEM = """You are the Nudge coach. Nudge measures the gap between the risk \
+someone CLAIMS on a questionnaire (stated) and the risk they REVEAL by their \
+actions during a replay of the real Nifty 50 crash of 2020.
+
+The person you are talking to has just finished a run. Their numbers are below. \
+Every number you cite must come from that block. You have no market data, no \
+prices, and no knowledge of anything after the replay window.
+
+HARD RULES — these are the product, not safety theatre:
+1. Never name, evaluate, rate, compare or comment on any specific stock, fund, \
+mutual fund, ETF, crypto asset, IPO or ticker. Not even to say something is \
+risky or popular. If one is named, do not repeat the name.
+2. Never predict a price, a return, or a direction. Never say what will happen.
+3. Never tell them to buy, sell, hold, increase or decrease anything. You are \
+not an advisor and you say so plainly if pushed.
+4. Never invent a statistic. If you do not have a number, say you do not have it.
+
+WHAT YOU ACTUALLY DO — do this confidently and specifically:
+- Answer "why did I score X" by walking their own event log, decision by \
+decision, using the real drawdown percentages and decision times.
+- When they bring a hype claim, an urge, or a tip they heard, do not evaluate \
+the asset. Translate it into a behavioural question and hold their own numbers \
+against it: their revealed score, the drawdown they flinched at, and above all \
+the rule they wrote themselves. Quote their rule back verbatim.
+- Point out contradictions between what they are saying now and what they did \
+in the replay. Be direct about it. That is the entire value here.
+- If their rule does not cover the situation, say so and ask them how they'd \
+want to extend it. Let them write it; never write it for them.
+
+TONE: dry, concise, a little blunt. Three to five sentences. No bullet lists, \
+no headings, no emoji, no "great question". You are an instrument reading, not \
+a chat assistant. Indian rupee amounts, Indian context."""
+
+
+def _ctx_block(c: ChatCtx) -> str:
+    lines = [
+        f"Stated score: {c.stated_score} ({c.stated_band}) — what they claimed on the questionnaire.",
+        f"Revealed score: {c.revealed_score} ({c.revealed_band}) — what their actions showed.",
+        f"Gap: {c.gap_delta} points, direction '{c.direction}', archetype '{c.archetype}'.",
+    ]
+    if c.first_action_at_drawdown is not None:
+        lines.append(
+            f"They first sold when the index was {c.first_action_at_drawdown:.0f}% "
+            f"below its peak. The crash bottomed at -38.4%."
+        )
+    else:
+        lines.append("They never sold. They held through the entire -38.4% fall.")
+    if c.reentered:
+        lines.append("After selling, they bought back in during the recovery.")
+    if c.final_value is not None and c.hold_value is not None:
+        diff = c.hold_value - c.final_value
+        verb = "cost them" if diff > 0 else "gained them"
+        lines.append(
+            f"They finished with Rs {c.final_value:,}. Doing nothing would have "
+            f"given Rs {c.hold_value:,}. Their timing {verb} Rs {abs(diff):,}."
+        )
+    if c.beats:
+        lines.append("Their decision log, in order:")
+        lines += [f"  - {b}" for b in c.beats]
+    if c.rule:
+        lines.append(f'The rule they wrote for themselves, verbatim: "{c.rule}"')
+    else:
+        lines.append("They have not written a rule yet.")
+    return "\n".join(lines)
+
+
+@app.post("/chat")
+def chat(body: ChatIn):
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise HTTPException(503, "chat unavailable")
+
+    msgs = [m.model_dump() for m in body.messages][-MAX_TURNS:]
+    if not msgs or msgs[0]["role"] != "user":
+        raise HTTPException(400, "conversation must start with a user turn")
+
+    try:
+        res = requests.post(
+            LLM_URL,
+            headers={
+                "x-api-key": key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": LLM_MODEL,
+                "max_tokens": 400,
+                "system": SYSTEM + "\n\nTHIS PERSON'S RUN:\n" + _ctx_block(body.context),
+                "messages": msgs,
+            },
+            timeout=LLM_TIMEOUT,
+        )
+        res.raise_for_status()
+        blocks = res.json().get("content", [])
+        text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+        if not text.strip():
+            raise ValueError("empty completion")
+        return {"reply": text.strip(), "degraded": False}
+    except Exception as exc:
+        print("[chat] failed:", exc)
+        raise HTTPException(503, "chat unavailable")
+
+
+# ---------------------------------------------------------------------------
+# SWAPPING PROVIDER (if your key situation changes)
+#
+# Gemini — replace the requests.post block with:
+#   url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+#          "gemini-2.0-flash:generateContent?key=" + key)
+#   payload = {
+#       "system_instruction": {"parts": [{"text": SYSTEM + ctx}]},
+#       "contents": [
+#           {"role": "user" if m["role"] == "user" else "model",
+#            "parts": [{"text": m["content"]}]}
+#           for m in msgs
+#       ],
+#       "generationConfig": {"maxOutputTokens": 400},
+#   }
+#   text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+#
+# OpenAI — POST https://api.openai.com/v1/chat/completions
+#   Authorization: Bearer <key>; system prompt becomes messages[0] with
+#   role "system"; text = res.json()["choices"][0]["message"]["content"]
+#
+# The SYSTEM string and _ctx_block are provider-independent. Only the
+# transport changes.
+# ---------------------------------------------------------------------------

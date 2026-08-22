@@ -26,22 +26,6 @@ export default function Login({
   const emailRef = useRef(null);
   const passRef = useRef(null);
 
-  /* OAuth returns to the origin with a live session. Without this
-     the browser lands back on the login page and sits there. */
-  useEffect(() => {
-    let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive && data.session) onAuthed(data.session.user);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) onAuthed(session.user);
-    });
-    return () => {
-      alive = false;
-      sub.subscription.unsubscribe();
-    };
-  }, [onAuthed]);
-
   useEffect(() => {
     const move = (event) => {
       if (!beamRef.current) return;
@@ -71,7 +55,13 @@ export default function Login({
       email,
       password,
     });
-    if (error) return setMsg(error.message);
+    if (error) {
+      return setMsg(
+        /confirm/i.test(error.message)
+          ? "That address hasn't been confirmed yet. Turn off email confirmation in Supabase, or use Continue as guest."
+          : error.message
+      );
+    }
     onAuthed(data.user);
   }
 
@@ -113,6 +103,10 @@ export default function Login({
       />
 
       <style>{CSS}</style>
+
+      <button type="button" className="backlink" onClick={onBack}>
+        &larr; Back
+      </button>
 
       <div className="center">
         <form onSubmit={(e) => e.preventDefault()}>
@@ -169,6 +163,10 @@ export default function Login({
               <i className="fab fa-github" />
             </button>
           </div>
+
+          <button type="button" className="guest" onClick={onSkip}>
+            Continue as guest
+          </button>
         </form>
       </div>
     </div>
@@ -323,4 +321,34 @@ const CSS = `
   overflow: hidden;
 }
 .oldlogin .beam.on { max-height: 25vh; }
+.oldlogin .backlink {
+  position: absolute;
+  top: 28px;
+  left: 30px;
+  z-index: 3;
+  background: none;
+  border: none;
+  color: white;
+  font-family: poppins;
+  font-size: 15px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: 0.25s;
+}
+.oldlogin .backlink:hover { opacity: 1; color: yellow; }
+.oldlogin .guest {
+  margin-top: 30px;
+  background: none;
+  border: none;
+  color: white;
+  font-family: poppins;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: 0.25s;
+}
+.oldlogin .guest:hover { opacity: 1; color: yellow; }
 `;
