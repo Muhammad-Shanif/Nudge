@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { NIFTY_2020 } from "../data/nifty2020";
+import { useEffect } from "react";
 
 /* ---------------------------------------------------------------
    ACT 00 — LANDING

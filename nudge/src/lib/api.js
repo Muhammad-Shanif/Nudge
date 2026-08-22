@@ -6,7 +6,13 @@
    --------------------------------------------------------------- */
 
 const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
-const TIMEOUT_MS = 2500;
+const TIMEOUT_MS = 8000;
+
+/** Fire-and-forget. Wakes a sleeping backend while the user does the quiz. */
+export function warmup() {
+  fetch(BASE + "/health", { mode: "cors" }).catch(() => {});
+}
+
 
 export const FALLBACK_COHORT = {
   n: 312,

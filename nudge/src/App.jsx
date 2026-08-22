@@ -10,6 +10,7 @@ import Quiz from "./screens/Quiz";
 import Reveal from "./screens/Reveal";
 import Coach from "./screens/Coach";
 import Spend from "./screens/Spend";
+import { warmup } from "./lib/api";
 
 const Placeholder = ({ name }) => (
   <div className="mx-auto max-w-2xl px-6 py-32 text-center">
@@ -121,11 +122,11 @@ export default function App() {
                   reload, which restores the persisted step every time
      ?demo=1      seeds a persona and starts the run (judge mode)
      ?at=spend    jumps straight to a screen if you fumble mid-pitch */
-  useEffect(() => {
+    useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get("fresh")) {
-      supabase.auth.signOut();
-      reset();
+      supabase.auth.signOut().finally(() => reset());
+      return;
     }
     if (p.get("demo")) {
       seedPersona();
@@ -133,6 +134,10 @@ export default function App() {
     }
     if (p.get("at")) goto(p.get("at"));
   }, [goto, reset]);
+
+  useEffect(() => {
+    warmup();
+  }, []);
 
   const toLogin = useCallback(() => goto("login"), [goto]);
   const toLanding = useCallback(() => goto("landing"), [goto]);
