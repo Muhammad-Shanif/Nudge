@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #eef1ec;
+  color: #1b1b18;
+}
+
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-moss/40 focus:border-moss;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-md bg-moss px-5 py-2.5 text-sm font-medium text-paper transition hover:bg-moss-light disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+}
+
+/* dotted leader used in the statement-style results rows, e.g. "Income .... 80,000" */
+.leader {
+  flex: 1;
+  border-bottom: 1px dotted #a9b0a3;
+  margin: 0 0.5rem;
+  transform: translateY(-0.35rem);
+}
+
+/* scalloped "torn receipt" edge on top of the results card — the background
+   color must match the page background so the cutouts read as gaps */
+.receipt-edge {
+  height: 10px;
+  background-image: radial-gradient(circle at 8px 0, transparent 8px, #eef1ec 9px);
+  background-size: 16px 16px;
+  background-repeat: repeat-x;
+  background-position: top;
+}
+
+/* gentle idle bob on the upload icon */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.animate-float {
+  animation: float 2.4s ease-in-out infinite;
+}
+
+/* small overshoot pop when a file lands in the dropzone */
+@keyframes pop-in {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-pop-in {
+  animation: pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
