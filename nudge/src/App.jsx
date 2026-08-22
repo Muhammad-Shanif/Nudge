@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useSession, STEPS } from "./store";
+import Landing from "./screens/Landing";
+import Login from "./screens/Login";
 import Persona from "./screens/Persona";
 import DrawdownRoom from "./screens/DrawdownRoom";
 import Quiz from "./screens/Quiz";
@@ -34,6 +36,16 @@ const ACTS = [
   { at: "reveal", n: "03", label: "Gap" },
 ];
 
+const DEMO_PERSONA = { name: "Guest", age: 28, portfolioValue: 500000 };
+
+/* Seeds a persona so the Drawdown Room has money to lose.
+   Optional-chained: harmless if your store names the action
+   differently — but then fix the name here. */
+function seedPersona() {
+  const s = useSession.getState();
+  (s.setPersona ?? s.updatePersona ?? (() => {}))(DEMO_PERSONA);
+}
+
 export default function App() {
   const step = useSession((s) => s.step);
   const goto = useSession((s) => s.goto);
@@ -41,13 +53,43 @@ export default function App() {
   const name = STEPS[step];
   const Screen = SCREENS[name];
 
-  /* Stage safety valves. ?fresh=1 wipes the session, ?at=room jumps
-     straight to a screen if you fumble mid-pitch. */
+  /* Stage safety valves.
+     ?fresh=1  wipes the session
+     ?demo=1   seeds a persona and jumps to the quiz (judge mode)
+     ?at=room  jumps straight to a screen if you fumble mid-pitch */
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get("fresh")) reset();
+    if (p.get("demo")) {
+      seedPersona();
+      goto("quiz");
+    }
     if (p.get("at")) goto(p.get("at"));
   }, [goto, reset]);
+
+  /* Landing and Login run full-bleed: no act rail, no wordmark,
+     no paper/ink wrapper. They carry their own chrome. */
+  if (name === "landing")
+    return (
+      <Landing
+        onStart={() => goto("login")}
+        onSignIn={() => goto("login")}
+        onDemo={() => {
+          seedPersona();
+          goto("persona");
+        }}
+        onFeature={() => goto("reveal")}
+      />
+    );
+
+  if (name === "login")
+    return (
+      <Login
+        onAuthed={() => goto("persona")}
+        onSkip={() => goto("persona")}
+        onBack={() => goto("landing")}
+      />
+    );
 
   const dark = name === "room";
 
@@ -58,7 +100,12 @@ export default function App() {
       }`}
     >
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 pt-6">
-        <span className="eyebrow">Riskgap</span>
+        <button
+          onClick={() => goto("landing")}
+          className="eyebrow opacity-70 hover:opacity-100"
+        >
+          Nudge
+        </button>
         <nav className="flex gap-5">
           {ACTS.map((a) => {
             const active = a.at === name;
@@ -77,9 +124,7 @@ export default function App() {
         </nav>
       </header>
 
-      <main>
-        <Screen />
-      </main>
+      <main>{Screen ? <Screen /> : <Placeholder name={name ?? "Unknown"} />}</main>
     </div>
   );
 }
