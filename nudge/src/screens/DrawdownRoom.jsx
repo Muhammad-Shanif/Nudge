@@ -73,7 +73,6 @@ export default function DrawdownRoom() {
   const [cash, setCash] = useState(0);
   const [added, setAdded] = useState(0);
   const [topUps, setTopUps] = useState(0);
-  const [holdUnits, setHoldUnits] = useState(startUnits);   // the honest counterfactual
   const [marks, setMarks] = useState([]);
   const [prompt, setPrompt] = useState(null);
   const [done, setDone] = useState(false);
@@ -86,10 +85,21 @@ export default function DrawdownRoom() {
   const reenteredRef = useRef(false);
 
   const day = NIFTY_2020[i];
-  const dd = day.dd;
+  const dd = day.dd;   // drawdown from the running peak — drives CHECKPOINTS only
+  // What the user actually experiences: change since their money went in.
+  // dd is wrong to display once the series runs past the crash, because the
+  // running peak becomes the Jan 2021 high and the last frame reads "-6.9%"
+  // even though anyone who held is up 11%.
+  const sinceStart = (day.c / NIFTY_2020[0].c - 1) * 100;
   const value = cash + units * day.c;
   const invested = persona.portfolioValue + added;
-  const holdValue = holdUnits * day.c;   // same deposits, but never sold
+  // The shadow: your STARTING balance invested on day one and never touched.
+  // Any money you top up later stays on its books as idle cash — it does not
+  // deploy it, because the shadow does nothing.
+  //
+  // The cash has to stay counted. Drop it and you beat the shadow simply by
+  // depositing more, which measures your bank balance rather than your nerve.
+  const holdValue = startUnits * day.c + added;
 
   const drifting = prompt !== null && PRESSURE === "drift";
   const halted = done || (prompt !== null && PRESSURE === "pause");
@@ -122,7 +132,6 @@ export default function DrawdownRoom() {
         setAdded((a) => a + top);
         setTopUps((t) => t + 1);
         setUnits((u) => u + top / day.c);
-        setHoldUnits((u) => u + top / day.c);   // counterfactual gets the same deposit
       } else if (action === "buyback") {
         setUnits((u) => u + cash / day.c);
         setCash(0);
@@ -143,7 +152,7 @@ export default function DrawdownRoom() {
       setPrompt(null);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [i, units, cash, holdUnits]
+    [i, units, cash, added]
   );
 
   function openPrompt(p) {
@@ -160,7 +169,7 @@ export default function DrawdownRoom() {
       reentered: reenteredRef.current,
       survivedToEnd: exitedAtRef.current === null,
       finalValue: Math.round(cash + units * last.c),
-      holdValue: Math.round(holdUnits * last.c),
+      holdValue: Math.round(startUnits * last.c + added),
       invested: Math.round(invested),
     });
     commitGap();
@@ -214,8 +223,9 @@ export default function DrawdownRoom() {
         <div className="text-right">
           <p className="eyebrow">Nifty 50 · {day.d}</p>
           <p className="num mt-1 text-3xl">{day.c.toLocaleString("en-IN")}</p>
-          <p className={`num mt-1 text-sm ${dd < 0 ? "text-loss" : "text-mute"}`}>
-            {dd.toFixed(1)}% from peak
+          <p className={`num mt-1 text-sm ${sinceStart < 0 ? "text-loss" : "text-gain"}`}>
+            {sinceStart >= 0 ? "+" : ""}
+            {sinceStart.toFixed(1)}% since you invested
           </p>
         </div>
       </div>
@@ -272,7 +282,7 @@ export default function DrawdownRoom() {
             <p className="display mt-3 text-3xl">
               {prompt.kind === "reentry"
                 ? `Nifty is up ${prompt.offLow}% off the low. You're holding ${inr(cash)} in cash.`
-                : `You're down ${Math.abs(dd).toFixed(0)}%. That's ${inr(invested - value)} gone.`}
+                : `You're down ${Math.abs(sinceStart).toFixed(0)}%. That's ${inr(invested - value)} gone.`}
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2">
@@ -307,7 +317,7 @@ export default function DrawdownRoom() {
           <p className="eyebrow" style={{ color: "#fff" }}>29 January 2021</p>
           <p className="display mt-2 text-4xl">You finished with {inr(value)}.</p>
           <p className="mt-2 text-white/60">
-            Had you touched nothing: {inr(holdValue)}.
+            Had you done nothing: {inr(holdValue)}.
           </p>
           <button onClick={next} className="mt-7 bg-paper px-7 py-3.5 text-ink">
             See the gap <span className="num text-xs opacity-60">03 →</span>

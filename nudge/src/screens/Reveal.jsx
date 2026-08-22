@@ -19,6 +19,16 @@ import { submitRun } from "../lib/api";
      isn't this advice? -> the user writes their own rule, not us
    --------------------------------------------------------------- */
 
+/* Must stay in sync with BANDS in lib/scoring.js. Ticks are the band
+   boundaries; labels sit at the midpoint of each band, not at the ticks. */
+const BAND_TICKS = [25, 50, 75];
+const BAND_LABELS = [
+  { at: 12.5, label: "Conservative" },
+  { at: 37.5, label: "Moderate" },
+  { at: 62.5, label: "Growth" },
+  { at: 87.5, label: "Aggressive" },
+];
+
 const inr = (n) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -83,6 +93,7 @@ export default function Reveal() {
   const hi = Math.max(stated.score, revealed.score);
   const near = hi - lo < 18;          // labels would collide, so stagger them
   const cost = (revealed.holdValue || 0) - (revealed.finalValue || 0);
+  const negligible = Math.abs(cost) < 500;   // a big green zero looks like a crash
 
   return (
     <div className="mx-auto max-w-4xl px-6 pb-28 pt-12">
@@ -113,7 +124,7 @@ export default function Reveal() {
         />
 
         <div className="absolute bottom-10 h-px w-full bg-ink/25" />
-        {[33, 66].map((t) => (
+        {BAND_TICKS.map((t) => (
           <div key={t} className="absolute bottom-10 h-2 w-px bg-ink/20" style={{ left: `${t}%` }} />
         ))}
 
@@ -137,10 +148,16 @@ export default function Reveal() {
           </motion.div>
         )}
 
-        <div className="absolute bottom-2 flex w-full justify-between">
-          <span className="eyebrow">Conservative</span>
-          <span className="eyebrow">Balanced</span>
-          <span className="eyebrow">Aggressive</span>
+        <div className="absolute bottom-2 w-full">
+          {BAND_LABELS.map(({ at, label }) => (
+            <span
+              key={label}
+              className="eyebrow absolute whitespace-nowrap text-[10px]"
+              style={{ left: `${at}%`, transform: "translateX(-50%)" }}
+            >
+              {label}
+            </span>
+          ))}
         </div>
       </div>
 
@@ -150,19 +167,29 @@ export default function Reveal() {
 
       {/* ---------- so what: the rupee cost ---------- */}
       <section>
-        <p className="eyebrow">What it cost you</p>
+        <p className="eyebrow">
+          {negligible
+            ? "How it compared"
+            : cost > 0
+            ? "What it cost you"
+            : "What it earned you"}
+        </p>
         <div className="mt-5 flex flex-wrap items-end gap-12">
           <Stat label="You finished with" value={inr(revealed.finalValue)} />
-          <Stat label="Doing nothing" value={inr(revealed.holdValue)} />
-          <Stat
-            label={cost >= 0 ? "Difference" : "You beat holding by"}
-            value={inr(Math.abs(cost))}
-            tone={cost > 0 ? "loss" : "gain"}
-          />
+          <Stat label="Had you done nothing" value={inr(revealed.holdValue)} />
+          {!negligible && (
+            <Stat
+              label={cost > 0 ? "Your timing cost you" : "Your timing gained you"}
+              value={inr(Math.abs(cost))}
+              tone={cost > 0 ? "loss" : "gain"}
+            />
+          )}
         </div>
-        <p className="mt-4 max-w-xl text-sm text-mute">
-          Same market, same eight months, same starting balance. The only
-          variable was what you did in the middle of it.
+
+        <p className="mt-5 max-w-xl text-sm text-mute">
+          {negligible
+            ? "Nothing you did moved the outcome — which, this time, was the right call. The comparison is against the same money placed on day one and left alone; you matched it."
+            : "Same money on both sides. The benchmark left your starting balance invested from day one and never touched it; anything you added later just sat there in cash."}
         </p>
       </section>
 
@@ -195,10 +222,10 @@ export default function Reveal() {
           <Seg pct={alloc.cash} label="Cash" bg="var(--color-paper-2)" fg="var(--color-ink)" />
         </div>
         <p className="mt-4 max-w-xl text-sm text-mute">
-          Built from your <span className="num">{alloc.bindingScore}</span> — the
-          lower of the two scores, not the average. The constraint that matters
-          is the risk you keep holding when it hurts, not the risk you're willing
-          to describe.
+          Built from your revealed score of{" "}
+          <span className="num">{alloc.bindingScore}</span> — what you did, not
+          what you said. The questionnaire is a claim; the drawdown is evidence.
+          When they disagree, the evidence wins.
         </p>
       </section>
 

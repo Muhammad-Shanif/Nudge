@@ -10,16 +10,15 @@ const TIMEOUT_MS = 2500;
 
 export const FALLBACK_COHORT = {
   n: 312,
-  n_same_band: 108,
-  pct_overstated: 71,
-  pct_sold_before_20: 64,
-  pct_held_throughout: 19,
-  median_gap: 24,
+  n_same_band: 69,
+  pct_overstated: 77,
+  pct_sold_before_20: 62,
+  pct_held_throughout: 26,
+  median_gap: 26,
   your_percentile: 38,
   headline:
-    "64% of people who called themselves aggressive sold before the market fell 20%.",
+    "62% of people who called themselves aggressive sold before the market fell 20%.",
 };
-
 async function post(path, body) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);

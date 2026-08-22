@@ -7,11 +7,11 @@
 import { QUESTIONS } from "./quiz";
 
 export const BANDS = [
-  { max: 33, label: "Conservative" },
-  { max: 66, label: "Balanced" },
+  { max: 25,  label: "Conservative" },
+  { max: 50,  label: "Moderate" },
+  { max: 75,  label: "Growth" },
   { max: 100, label: "Aggressive" },
 ];
-
 export const bandFor = (score) =>
   BANDS.find((b) => score <= b.max)?.label ?? "Aggressive";
 
@@ -126,10 +126,12 @@ export function computeGap(stated, revealed) {
   };
 }
 
-/* Allocation the user can actually hold, driven by the LOWER of the two
-   scores. This is the "so what" — the gap has to change something. */
+/* Allocation driven by REVEALED behaviour, not the questionnaire.
+   Using min() of the two looked conservative but produced a contradiction:
+   an Understated Nerve was told their timid answers were costing them, then
+   handed the timid allocation. Behaviour wins in both directions. */
 export function correctedAllocation(stated, revealed) {
-  const binding = Math.min(stated.score ?? 50, revealed.score ?? 50);
+  const binding = revealed.score ?? stated.score ?? 50;
   const equity = Math.round(30 + (binding / 100) * 55);   // 30% .. 85%
   return {
     bindingScore: binding,

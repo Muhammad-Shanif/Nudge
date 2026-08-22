@@ -8,9 +8,9 @@ import { useSession } from "../store";
 
    No timer. Generous space. That is a deliberate design decision,
    not an oversight: a calm, unhurried form is exactly the condition
-   under which people overestimate their own nerve. The 8-second
-   countdown in the Drawdown Room is the contrast that makes the
-   point. Do not add urgency to this screen.
+   under which people overestimate their own nerve. In the Drawdown
+   Room the market keeps moving while you decide; that contrast is
+   what makes the point. Do not add urgency to this screen.
 
    Press 1-4 to answer without the mouse — useful when you're
    demoing and want to move fast.
