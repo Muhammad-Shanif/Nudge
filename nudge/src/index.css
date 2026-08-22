@@ -1,30 +1,60 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------
-   Design system: "clinical instrument"
-   The app is calm, papery and measured — until the Drawdown Room,
-   where the ground drains to ink. That contrast is the signature.
-   Two data colours carry meaning, not decoration:
-     stated   = what you claim
-     revealed = what you did
+   Design system: "ledger paper"
+
+   Same structure as before — the token NAMES are unchanged, so every
+   existing class in every screen (bg-paper, text-mute, border-paper-3,
+   bg-ink, var(--color-stated) ...) keeps working and simply repaints.
+
+   Two data colours still carry meaning, not decoration:
+     stated   = what you claim      -> growth green
+     revealed = what you did        -> gap rust
    --------------------------------------------------------------- */
 
 @theme {
-  --color-paper:    #E9EBE6;
-  --color-paper-2:  #DEE1DA;
-  --color-paper-3:  #CFD4CB;
-  --color-ink:      #12161A;
-  --color-ink-2:    #0B0E10;
-  --color-mute:     #6E7773;
+  --color-paper:    #EDE8DC;   /* ground */
+  --color-paper-2:  #F4F0E6;   /* raised card — lighter than ground now */
+  --color-paper-3:  #C9C2AE;   /* hairline rules, borders */
+  --color-paper-4:  #A89F88;   /* strong rule */
+  --color-ink:      #1E2A24;
+  --color-ink-2:    #131B17;   /* Drawdown Room ground */
+  --color-mute:     #4A5750;
 
-  --color-stated:   #2B44E0;
-  --color-revealed: #D6336C;
-  --color-loss:     #FF4D4D;
-  --color-gain:     #2FA84F;
+  --color-stated:   #2F6F4E;
+  --color-revealed: #A63D2F;
+  --color-loss:     #B8452F;
+  --color-gain:     #35815A;
+  --color-gold:     #C89B3C;
 
-  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-sans:    "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono:    "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans:    "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:    "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+}
+
+/* ---------------------------------------------------------------
+   Aliases. The ported SIP components were written against short var
+   names. Rather than rewrite them, point the short names at the
+   theme tokens so there is exactly one source of truth.
+   --------------------------------------------------------------- */
+:root {
+  --paper:        var(--color-paper);
+  --paper-raised: var(--color-paper-2);
+  --ink:          var(--color-ink);
+  --ink-soft:     var(--color-mute);
+  --rule:         var(--color-paper-3);
+  --rule-strong:  var(--color-paper-4);
+  --growth:       var(--color-stated);
+  --growth-soft:  #2F6F4E22;
+  --gap:          var(--color-revealed);
+  --gap-soft:     #A63D2F1A;
+  --gold:         var(--color-gold);
+
+  --font-body: var(--font-sans);
+
+  /* Background ruling, deliberately softer than the border rule so
+     long screens don't turn into a zebra. */
+  --paper-ruleline: #DED7C6;
 }
 
 html, body, #root { height: 100%; }
@@ -37,28 +67,46 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Ruled ledger ground. Applied by App.jsx / Landing.jsx instead of
+   bg-paper, so the Drawdown Room can still drain to ink over it. */
+.paper-ruled {
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 35px,
+    var(--paper-ruleline) 35px,
+    var(--paper-ruleline) 36px
+  );
+}
+
+::selection { background: var(--color-gold); color: var(--color-ink); }
+
 /* Every number in this app is monospaced. It reads as instrumentation. */
 .num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
-/* Small caps label used above every section. Encodes the stage, not decoration. */
+/* Small caps label used above every section. Encodes the stage. */
 .eyebrow {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-mute);
 }
 
+/* Fraunces is an optical-size serif with no width axis — the old
+   font-stretch/0.98 line-height were tuned for Archivo and have to go,
+   or headlines clip their descenders. */
 .display {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 0.98;
-  font-stretch: 112%;
+  font-optical-sizing: auto;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
 }
 
 /* Hairline measurement rule — the recurring structural device. */
@@ -74,4 +122,216 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ===============================================================
+   SIP calculator component styles.
+   Ported verbatim from the standalone simulator, rewired to the
+   tokens above. Safe to reuse anywhere in the app.
+   =============================================================== */
+
+.card {
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-paper-4);
+  border-radius: 4px;
+  padding: 28px;
+  box-shadow: 0 1px 0 var(--color-paper-3);
+}
+
+.card h2 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  font-size: 22px;
+  margin: 0 0 18px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 20px;
+}
+
+.field label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+  margin-bottom: 8px;
+}
+
+.field input[type="number"] {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: var(--color-ink);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--color-paper-4);
+  padding: 6px 2px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.field input[type="number"]:focus-visible {
+  border-color: var(--color-stated);
+  outline: 2px solid var(--growth-soft);
+  outline-offset: 2px;
+}
+
+.slider-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.slider-row .value {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: var(--color-revealed);
+  font-weight: 600;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--color-stated);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--color-paper-4);
+  border-radius: 2px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -9px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-revealed);
+  border: 3px solid var(--color-paper-2);
+  box-shadow: 0 0 0 1px var(--color-revealed);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: var(--color-paper-4);
+  border-radius: 2px;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-revealed);
+  border: 3px solid var(--color-paper-2);
+  box-shadow: 0 0 0 1px var(--color-revealed);
+}
+
+.slider-caption {
+  font-size: 13px;
+  color: var(--color-mute);
+  margin-top: 4px;
+}
+
+.gap-ticker {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--color-paper-4);
+}
+
+.gap-ticker .label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-mute);
+  margin-bottom: 6px;
+}
+
+.gap-ticker .amount {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 600;
+  font-size: clamp(34px, 6vw, 54px);
+  color: var(--color-revealed);
+  line-height: 1;
+}
+
+.gap-ticker .amount .rupee {
+  font-size: 0.6em;
+  vertical-align: 4%;
+  margin-right: 2px;
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.stat {
+  border-left: 2px solid var(--color-paper-4);
+  padding-left: 12px;
+}
+
+.stat .label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-mute);
+}
+
+.stat .value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat.growth .value { color: var(--color-stated); }
+.stat.gap .value    { color: var(--color-revealed); }
+
+.chart-legend {
+  display: flex;
+  gap: 22px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-mute);
+  margin-top: 4px;
+  margin-bottom: 8px;
+}
+
+.chart-legend .swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: -1px;
 }

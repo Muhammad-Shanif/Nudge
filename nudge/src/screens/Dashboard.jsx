@@ -1,15 +1,17 @@
 import { useSession } from "../store";
+import SipCalculator from "../components/SipCalculator";
 
 /* ---------------------------------------------------------------
    DASHBOARD — the post-login hub.
 
-   Two tracks, deliberately unequal. The risk gap is the argument the
-   pitch makes, so it gets the full-width card and the numbers. Spend
-   sits under it as the second measurement, not as a co-headline.
+   Three tracks, deliberately unequal. The risk gap is the argument the
+   pitch makes, so it gets the numbers. Spend is the second
+   measurement. The SIP card is the consequence: it prices, in rupees,
+   the pause that a low revealed score predicts you'll take.
 
-   Both cards show live state when a run exists, so a judge who comes
-   back to this screen after the reveal sees a filled dashboard rather
-   than the same two empty prompts.
+   All three show live state when a run exists, so a judge who comes
+   back here after the reveal sees a filled dashboard rather than the
+   same empty prompts.
    --------------------------------------------------------------- */
 
 const inr = (n) =>
@@ -83,6 +85,20 @@ export default function Dashboard() {
         )}
       </Card>
 
+      {/* ---------- third: what a pause costs ----------
+          No CTA. This one isn't a door to another screen — it's a
+          live instrument, and it belongs where the numbers it argues
+          about already are. */}
+      <Card
+        n="03"
+        title="What a pause actually costs"
+        body="Nobody sells everything. They stop the SIP for a few months and tell themselves they'll restart. Drag the slider and watch the two lines separate — the gap at the end is the price of that decision."
+      >
+        <div className="mt-7">
+          <SipCalculator />
+        </div>
+      </Card>
+
       {/* ---------- the join, only once both exist ---------- */}
       {hasRun && hasSpend && (
         <>
@@ -96,7 +112,8 @@ export default function Dashboard() {
           <p className="mt-4 max-w-xl text-sm text-mute">
             Capacity comes from the statement. Tolerance comes from the replay.
             A platform that only has the first number puts you in a portfolio
-            you'll abandon in the first drawdown.
+            you'll abandon in the first drawdown — and the card above prices
+            exactly what abandoning it costs.
           </p>
         </>
       )}
@@ -117,17 +134,19 @@ function Card({ n, title, body, cta, onClick, primary, children }) {
       </div>
       <p className="mt-4 max-w-2xl leading-relaxed text-mute">{body}</p>
       {children}
-      <button
-        onClick={onClick}
-        className={`group mt-8 inline-flex items-center gap-3 px-6 py-3 ${
-          primary ? "bg-ink text-paper" : "border border-ink text-ink"
-        }`}
-      >
-        <span className="text-[15px]">{cta}</span>
-        <span className="num text-xs opacity-60 transition group-hover:translate-x-1">
-          →
-        </span>
-      </button>
+      {cta && (
+        <button
+          onClick={onClick}
+          className={`group mt-8 inline-flex items-center gap-3 px-6 py-3 ${
+            primary ? "bg-ink text-paper" : "border border-ink text-ink"
+          }`}
+        >
+          <span className="text-[15px]">{cta}</span>
+          <span className="num text-xs opacity-60 transition group-hover:translate-x-1">
+            →
+          </span>
+        </button>
+      )}
     </section>
   );
 }

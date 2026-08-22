@@ -171,7 +171,7 @@ export default function App() {
   return (
     <div
       className={`min-h-full transition-colors duration-700 ${
-        dark ? "bg-ink-2 text-paper" : "bg-paper text-ink"
+        dark ? "bg-ink-2 text-paper" : "paper-ruled text-ink"
       }`}
     >
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 pt-6">
