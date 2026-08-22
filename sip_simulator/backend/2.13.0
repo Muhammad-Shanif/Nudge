@@ -1,0 +1,5 @@
+Requirement already satisfied: pydantic-core in C:\Users\mohmm\OneDrive\Desktop\Proj\CodeFury\.venv\Lib\site-packages (2.46.4)
+Requirement already satisfied: pydantic in C:\Users\mohmm\OneDrive\Desktop\Proj\CodeFury\.venv\Lib\site-packages (2.13.4)
+Requirement already satisfied: typing-extensions>=4.14.1 in C:\Users\mohmm\OneDrive\Desktop\Proj\CodeFury\.venv\Lib\site-packages (from pydantic-core) (4.16.0)
+Requirement already satisfied: annotated-types>=0.6.0 in C:\Users\mohmm\OneDrive\Desktop\Proj\CodeFury\.venv\Lib\site-packages (from pydantic) (0.8.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in C:\Users\mohmm\OneDrive\Desktop\Proj\CodeFury\.venv\Lib\site-packages (from pydantic) (0.4.4)
