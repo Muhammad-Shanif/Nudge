@@ -63,7 +63,7 @@ export default function Dashboard() {
       />
 
       <p className="mt-5 max-w-xl leading-relaxed text-mute">
-        Two measurements of the same person. One reads your statement and tells
+        Three measurements of the same person. One reads your statement and tells
         you how much you can invest. The other replays a real crash and tells
         you how much volatility you'll actually hold. The third prices what
         walking away costs.
