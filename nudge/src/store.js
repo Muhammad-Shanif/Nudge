@@ -8,10 +8,13 @@ import { scoreStated, scoreRevealed, computeGap } from "./lib/scoring";
    Persisted to localStorage so a refresh mid-pitch doesn't wipe you.
    --------------------------------------------------------------- */
 
-export const STEPS = ["persona", "quiz", "room", "reveal"];
+/* landing and login sit outside the numbered acts (00–03) but inside
+   the step sequence, so next()/back()/reset() all still work. */
+export const STEPS = ["landing", "login", "persona", "quiz", "room", "reveal"];
 
 const blank = {
   step: 0,
+  user: null,            // supabase user, or null for anonymous runs
   persona: { name: "", age: "", portfolioValue: 500000 },
   stated: { answers: {}, score: null, band: null },
   revealed: {
@@ -35,6 +38,8 @@ export const useSession = create(
       back: () => set((s) => ({ step: Math.max(s.step - 1, 0) })),
       goto: (name) => set({ step: Math.max(0, STEPS.indexOf(name)) }),
       reset: () => set({ ...blank }),
+
+      setUser: (user) => set({ user }),
 
       setPersona: (patch) =>
         set((s) => ({ persona: { ...s.persona, ...patch } })),
@@ -70,6 +75,9 @@ export const useSession = create(
         set({ gap: computeGap(stated, revealed) });
       },
     }),
-    { name: "riskgap-session" }
+    /* Key renamed: old sessions stored step as an index into the
+       four-item STEPS array. Reusing the key would reopen saved
+       sessions two screens off. A new key retires them cleanly. */
+    { name: "nudge-session-v2" }
   )
 );
